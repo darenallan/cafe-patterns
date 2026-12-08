@@ -4,7 +4,7 @@ import pytest
 
 from cafe.clients import Client, EtatContent, EtatImpatient, EtatParti, EtatServi
 
-
+ 
 def test_un_client_arrive_content():
     client = Client("Alice", "latte", patience=6)
     assert isinstance(client.etat, EtatContent)

@@ -1,12 +1,14 @@
 """Tests du pattern Observer : le comptoir prévient ses observateurs."""
 
+from cafe.boissons import Cafe, Chantilly, Miel
 from cafe.clients import Client
+from cafe.services import ScoreAvecBonus
 from cafe.comptoir import (
     CLIENT_ARRIVE,
     CLIENT_PARTI,
     CLIENT_SERVI,
     MAUVAISE_BOISSON,
-    Caisse,
+    Caisse, 
     Comptoir,
     Journal,
     ObservateurComptoir,
@@ -21,13 +23,6 @@ class Espion(ObservateurComptoir):
 
     def notifier(self, evenement, client):
         self.evenements.append((evenement, client.nom))
-
-
-class BoissonFactice:
-    """Imite une boisson du module boissons : elle a juste un attribut nom."""
-
-    def __init__(self, nom):
-        self.nom = nom
 
 
 def nouveau_comptoir():
@@ -52,10 +47,26 @@ def test_servir_la_bonne_boisson():
     assert comptoir.client_actuel is None
 
 
-def test_servir_accepte_un_objet_avec_un_nom():
+def test_servir_une_vraie_boisson_decoree():
+    # Le client veut un café + miel + chantilly ; l'ordre des suppléments ne compte pas.
     comptoir, _ = nouveau_comptoir()
-    comptoir.accueillir(Client("Alice", "latte"))
-    assert comptoir.servir(BoissonFactice("latte")) is True
+    comptoir.accueillir(Client("Alice", Chantilly(Miel(Cafe()))))
+    assert comptoir.servir(Miel(Chantilly(Cafe()))) is True
+
+
+def test_servir_une_boisson_avec_un_supplement_manquant():
+    comptoir, _ = nouveau_comptoir()
+    comptoir.accueillir(Client("Alice", Chantilly(Cafe())))
+    assert comptoir.servir(Cafe()) is False
+
+
+def test_caisse_utilise_la_strategie_de_score_injectee():
+    comptoir = Comptoir()
+    caisse = Caisse(ScoreAvecBonus())  # 10 + 2 * patience restante
+    comptoir.abonner(caisse)
+    comptoir.accueillir(Client("Alice", "latte", patience=6))
+    comptoir.servir("latte")
+    assert caisse.points == 10 + 2 * 6 + 2  # + pourboire du client content
 
 
 def test_mauvaise_boisson_le_client_reste():

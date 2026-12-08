@@ -32,7 +32,7 @@ class EtatClient(ABC):
         """Le client attend un tour de plus sans être servi."""
 
     @abstractmethod
-    def recevoir(self, client: "Client", nom_boisson: str) -> bool:
+    def recevoir(self, client: "Client", boisson) -> bool:
         """On donne une boisson au client. Renvoie True si c'était la bonne."""
 
     def est_termine(self) -> bool:
@@ -52,8 +52,10 @@ class _EtatEnAttente(EtatClient):
         # Chaque tour d'attente coûte 1 point de patience.
         self._perdre_patience(client, 1)
 
-    def recevoir(self, client: "Client", nom_boisson: str) -> bool:
-        if nom_boisson == client.commande:
+    def recevoir(self, client: "Client", boisson) -> bool:
+        # "==" marche avec un texte comme avec une Boisson de boissons.py
+        # (Boisson.__eq__ compare la base et les suppléments, peu importe l'ordre).
+        if boisson == client.commande:
             # Bonne boisson : le client paie le pourboire de son humeur actuelle.
             client.pourboire = self.pourboire
             client.changer_etat(EtatServi())
@@ -106,7 +108,7 @@ class EtatServi(EtatClient):
     def attendre(self, client: "Client") -> None:
         pass  # déjà servi, l'attente ne le concerne plus
 
-    def recevoir(self, client: "Client", nom_boisson: str) -> bool:
+    def recevoir(self, client: "Client", boisson) -> bool:
         return False  # il a déjà sa boisson
 
     def est_termine(self) -> bool:
@@ -121,43 +123,43 @@ class EtatParti(EtatClient):
     def attendre(self, client: "Client") -> None:
         pass  # il n'est plus là
 
-    def recevoir(self, client: "Client", nom_boisson: str) -> bool:
+    def recevoir(self, client: "Client", boisson) -> bool:
         return False  # trop tard !
 
     def est_termine(self) -> bool:
         return True
 
 
-# ---------------------------------------------------------------------------
+
 # Le client (le "contexte" du pattern State)
-# ---------------------------------------------------------------------------
+
 class Client:
     """Un client qui commande une boisson et attend d'être servi."""
 
-    def __init__(self, nom: str, commande: str, patience: int = 6) -> None:
+    def __init__(self, nom: str, commande, patience: int = 6) -> None:
         if patience <= 0:
             raise ValueError("La patience doit être positive.")
         self.nom = nom
-        self.commande = commande        # nom de la boisson voulue, ex. "cappuccino"
+        self.commande = commande        # la boisson voulue : une Boisson (ou un simple texte)
         self.patience = patience        # points de patience restants
         self.patience_max = patience    # patience de départ (sert à calculer la moitié)
         self.pourboire = 0              # rempli par l'état au moment où il est servi
         self.etat: EtatClient = EtatContent()  # tout client arrive content
 
-    # --- utilisé par les états pour faire avancer le client -----------------
+    # --- utilisé par les états pour faire avancer le client 
     def changer_etat(self, nouvel_etat: EtatClient) -> None:
         self.etat = nouvel_etat
 
-    # --- actions : le client délègue tout à son état actuel -----------------
+    # --- actions : le client délègue tout à son état actuel 
     def attendre(self) -> None:
         """Un tour passe sans que le client soit servi."""
         self.etat.attendre(self)
 
-    def recevoir(self, nom_boisson: str) -> bool:
+    def recevoir(self, boisson) -> bool:
         """On sert une boisson au client. Renvoie True si c'est la bonne."""
-        return self.etat.recevoir(self, nom_boisson)
+        return self.etat.recevoir(self, boisson)
 
-    # --- petites questions pratiques ----------------------------------------
+    # --- petites questions pratiques 
     @property
     def humeur(self) -> str:
         return self.etat.nom
@@ -175,4 +177,4 @@ class Client:
         return self.etat.est_termine()
 
     def __repr__(self) -> str:
-        return f"Client({self.nom!r}, veut {self.commande!r}, {self.humeur}, patience={self.patience})"
+        return f"Client({self.nom!r}, veut '{self.commande}', {self.humeur}, patience={self.patience})"
