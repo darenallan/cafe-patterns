@@ -8,8 +8,11 @@ Tu es le barista. Prépare la bonne boisson avant que le client perde patience. 
 
 ```bash
 pip install -r requirements.txt
-python main.py
+python main.py        # version terminal
+python interface.py   # version graphique (pygame)
 ```
+
+Dans la version graphique, les clients entrent dans le café, font la queue et montrent leur commande dans une bulle. Clique sur une base puis sur les suppléments, puis sur « Servir » (« Vider » pour recommencer la préparation). Chaque client a 10 à 15 secondes de patience, et une mauvaise boisson lui en coûte 2.
 
 À chaque tour, un client arrive et commande une boisson. Tape ta préparation, par exemple `café miel chantilly` (les accents et l'ordre des suppléments ne comptent pas). Le client devient impatient puis s'en va si tu tardes ou si tu te trompes. Tape `q` pour quitter.
 
