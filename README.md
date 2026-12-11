@@ -34,3 +34,9 @@ python -m pytest
 | Strategy | Comportement | `cafe/services.py` |
 
 Les diagrammes (classes et séquence) sont dans `docs/diagrammes.md`, la justification des patterns dans `docs/rapport.md`.
+
+## Pour lancé on a ces commande 
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python interface.py

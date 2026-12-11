@@ -1,3 +1,10 @@
 .venv/
 __pycache__/
 .pytest_cache/
+
+# Configuration des éditeurs
+.idea/
+.vscode/
+
+# Archives (les images sont déjà dans assets/)
+*.zip

@@ -34,28 +34,21 @@ LARGEUR, HAUTEUR = 800, 600
 # --- Couleurs ---------------------------------------------------------------
 FOND = (245, 235, 220)
 TEXTE = (40, 30, 20)
-MUR = (205, 160, 120)
-SOL = (238, 222, 196)
-SOL_LIGNE = (225, 205, 175)
-OMBRE = (210, 190, 160)
-BOIS = (140, 90, 55)
-BOIS_CLAIR = (175, 120, 75)
+OMBRE = (125, 85, 55)
+BANDEAU = (45, 30, 25)
 BOUTON = (120, 80, 50)
 BOUTON_TEXTE = (255, 255, 255)
 PANNEAU = (95, 65, 40)
 VERT, ORANGE, ROUGE = (70, 170, 80), (230, 150, 30), (210, 60, 50)
-PEAUX = [(255, 220, 185), (230, 180, 140), (190, 130, 90), (140, 95, 60)]
-HABITS = [(70, 130, 200), (200, 80, 90), (90, 170, 120), (160, 100, 190), (230, 170, 50)]
-CHEVEUX = [(50, 35, 25), (120, 70, 30), (230, 200, 120), (30, 30, 30), (170, 60, 30)]
 
 # --- Positions dans la salle ------------------------------------------------
-PORTE = (750, 415)          # là où les clients entrent et sortent
-BARISTA = (170, 105)        # tête du barista, derrière le comptoir
+PORTE = (735, 254)          # devant la porte du fond : les clients entrent et sortent là
+BARISTA = (170, 112)        # tête de la barista, derrière le comptoir
 
 
 def place(i):
     """Position (aux pieds) du i-ème client de la file. 0 = devant le comptoir."""
-    return (130 + i * 100, 335)
+    return (130 + i * 100, 385)
 
 
 # --- Icônes (assets/) -------------------------------------------------------
@@ -64,6 +57,15 @@ FICHIERS_ICONES = {
     "café": "cafe", "thé": "the", "lait": "lait",
     "miel": "miel", "épices": "epices", "chantilly": "chantilly",
 }
+DOSSIER_SPRITES = DOSSIER_ASSETS / "personnages"
+NB_MODELES = 5  # client0 à client4
+# Images de chaque animation, et de combien la tête monte/descend sur chacune
+ANIMATIONS = {"marche_content": 4, "marche_fache": 4, "attente": 2, "impatient": 2}
+MONTEE = [0, 2, 0, 2]  # sur les images de marche 1 et 3, le corps monte de 2 px
+SPRITES = []   # SPRITES[modele]["marche"] = [image0, image1, ...]
+BARISTA_IMAGES = {}
+DECOR = {}     # "fond" (mur, étagères, sol...) et "comptoir" (devant la barista)
+
 ICONES = {}    # 48 px, pour les boutons
 PETITES = {}   # 24 px, pour les bulles
 MOYENNES = {}  # 32 px, pour la préparation sur le comptoir
@@ -79,6 +81,17 @@ def charger_icones():
             PETITES[nom] = pygame.transform.smoothscale(image, (24, 24))
             MOYENNES[nom] = pygame.transform.smoothscale(image, (32, 32))
 
+    def charger(nom):
+        return pygame.image.load(DOSSIER_SPRITES / f"{nom}.png").convert_alpha()
+
+    for n in range(NB_MODELES):
+        SPRITES.append({anim: [charger(f"client{n}_{anim}{i}") for i in range(nb)]
+                        for anim, nb in ANIMATIONS.items()})
+    BARISTA_IMAGES["repos"] = [charger("barista_repos0"), charger("barista_repos1")]
+    BARISTA_IMAGES["sert"] = charger("barista_sert")
+    for nom in ("fond", "comptoir"):
+        DECOR[nom] = pygame.image.load(DOSSIER_ASSETS / "decor" / f"{nom}.png").convert_alpha()
+
 
 # --- Un client dessiné dans la salle ----------------------------------------
 class Personnage:
@@ -92,9 +105,8 @@ class Personnage:
         self.minuteur = 0.0      # durée d'affichage de la bulle « Merci ! »
         self.refus = 0.0         # durée d'affichage du ✗ après une mauvaise boisson
         self.pas = 0.0           # avance de l'animation de marche
-        self.peau = random.choice(PEAUX)
-        self.habit = random.choice(HABITS)
-        self.cheveux = random.choice(CHEVEUX)
+        self.modele = random.randrange(NB_MODELES)
+        self.decalage = random.random()  # pour que tout le monde ne bouge pas en même temps
 
     def arrive(self):
         return math.dist((self.x, self.y), self.cible) < 1
@@ -126,6 +138,7 @@ class Jeu:
         self.a_venir = NB_CLIENTS
         self.prochain = 0.5     # secondes avant la prochaine arrivée
         self.secondes = 0.0     # temps écoulé depuis la dernière perte de patience
+        self.temps = 0.0        # temps total, pour faire tourner les animations
         self.tasses = []        # tasses en train de voler vers un client
         self.base = None
         self.supplements = []
@@ -147,12 +160,16 @@ class Jeu:
     def mettre_a_jour(self, dt):
         if self.fini:
             return
+        self.temps += dt
 
         # 1. Un nouveau client entre de temps en temps.
         self.prochain -= dt
         dans_la_salle = len(self.comptoir.clients_en_attente) + len(self.entrants)
         if self.a_venir > 0 and self.prochain <= 0 and dans_la_salle < FILE_MAX:
             p = Personnage(self.creer_client())
+            # un modèle qui n'est pas déjà dans la salle (5 modèles, 4 clients max)
+            presents = {autre.modele for autre in self.personnages}
+            p.modele = random.choice([n for n in range(NB_MODELES) if n not in presents] or [p.modele])
             self.personnages.append(p)
             self.entrants.append(p)
             self.a_venir -= 1
@@ -222,7 +239,7 @@ class Jeu:
         perso = self.personnage_de(client)
         if self.comptoir.servir(boisson):
             # la tasse vole du barista jusqu'au client
-            self.tasses.append({"de": (BARISTA[0] + 20, BARISTA[1] + 40),
+            self.tasses.append({"de": (BARISTA[0] + 40, BARISTA[1] + 22),
                                 "perso": perso, "icone": boisson.nom_base, "t": 0.0})
         else:
             perso.refus = 1.0
@@ -265,73 +282,57 @@ def bulle(ecran, x, bas, largeur, hauteur=34):
     return rect
 
 
-def dessiner_salle(ecran, jeu, petite):
-    # mur, sol carrelé, porte
-    pygame.draw.rect(ecran, MUR, (0, 50, LARGEUR, 80))
-    pygame.draw.rect(ecran, SOL, (0, 130, LARGEUR, 310))
-    for x in range(0, LARGEUR, 50):
-        pygame.draw.line(ecran, SOL_LIGNE, (x, 130), (x, 440))
-    for y in range(130, 440, 50):
-        pygame.draw.line(ecran, SOL_LIGNE, (0, y), (LARGEUR, y))
-    pygame.draw.rect(ecran, BOIS, (715, 290, 70, 135), border_top_left_radius=8,
-                     border_top_right_radius=8)
-    pygame.draw.circle(ecran, (230, 200, 90), (730, 360), 5)
+def dessiner_salle(ecran, jeu):
+    """Trois couches : le fond (mur, étagères, sol), la barista, puis le comptoir devant elle."""
+    ecran.blit(DECOR["fond"], (0, 50))
+    if jeu.tasses:  # elle tend le plateau quand elle sert
+        image = BARISTA_IMAGES["sert"]
+    else:           # sinon elle respire doucement
+        image = BARISTA_IMAGES["repos"][int(jeu.temps * 2) % 2]
+    ecran.blit(image, (BARISTA[0] - 40, BARISTA[1] - 34))
+    ecran.blit(DECOR["comptoir"], (20, 128))
 
-    # le barista, derrière le comptoir
-    bx, by = BARISTA
-    pygame.draw.rect(ecran, (60, 60, 70), (bx - 18, by + 12, 36, 40), border_radius=10)
-    pygame.draw.rect(ecran, (250, 250, 250), (bx - 11, by + 20, 22, 32))   # tablier
-    pygame.draw.circle(ecran, PEAUX[1], (bx, by), 15)
-    pygame.draw.circle(ecran, (40, 30, 25), (bx, by), 15, draw_top_left=True, draw_top_right=True)
-    pygame.draw.circle(ecran, TEXTE, (bx - 5, by - 2), 2)
-    pygame.draw.circle(ecran, TEXTE, (bx + 5, by - 2), 2)
-    pygame.draw.arc(ecran, TEXTE, (bx - 6, by + 1, 12, 9), math.pi, 2 * math.pi, 2)
 
-    # le comptoir, avec la préparation en cours posée dessus
-    pygame.draw.rect(ecran, BOIS, (40, 145, 460, 55), border_radius=6)
-    pygame.draw.rect(ecran, BOIS_CLAIR, (40, 145, 460, 12), border_radius=6)
+def dessiner_preparation(ecran, jeu, petite):
+    """Encadré en bas à droite : la boisson en cours de préparation."""
+    cadre = pygame.Rect(625, 452, 160, 118)
+    pygame.draw.rect(ecran, FOND, cadre, border_radius=8)
+    pygame.draw.rect(ecran, BANDEAU, cadre, 2, border_radius=8)
+    ecrire(ecran, petite, "Ta préparation", 640, 460)
     if jeu.base is None:
-        ecrire(ecran, petite, "Compose la boisson avec les boutons", 220, 168, FOND)
+        ecrire(ecran, petite, "(choisis une base)", 640, 500, (140, 120, 100))
     else:
         for i, nom in enumerate([jeu.base, *jeu.supplements]):
             if nom in MOYENNES:
-                ecran.blit(MOYENNES[nom], (220 + i * 36, 158))
+                ecran.blit(MOYENNES[nom], (636 + (i % 4) * 36, 488 + (i // 4) * 36))
 
 
 def dessiner_personnage(ecran, jeu, p, petite):
     x, y = int(p.x), int(p.y)
-    marche = not p.arrive()
-    balance = math.sin(p.pas * 12) * 5 if marche else 0
-    rebond = int(abs(math.sin(p.pas * 12)) * 3) if marche else 0
+    # Choix de l'animation selon l'humeur (pattern State), puis de l'image selon le temps
+    rebond = 0
+    if not p.arrive():
+        anim = "marche_fache" if p.client.est_parti else "marche_content"
+        i = int(p.pas * 8) % 4                                     # 8 images par seconde
+        rebond = MONTEE[i]
+    elif p.client.humeur == "impatient":
+        anim, i = "impatient", int((jeu.temps + p.decalage) * 4) % 2  # le pied tape vite
+    else:
+        anim, i = "attente", int((jeu.temps + p.decalage) * 2) % 2    # il respire
+    image = SPRITES[p.modele][anim][i]
 
-    # ombre, jambes, corps, tête
-    pygame.draw.ellipse(ecran, OMBRE, (x - 18, y - 6, 36, 12))
-    pygame.draw.line(ecran, (60, 55, 70), (x - 6, y - 20), (x - 6 - balance, y - 2), 6)
-    pygame.draw.line(ecran, (60, 55, 70), (x + 6, y - 20), (x + 6 + balance, y - 2), 6)
-    pygame.draw.rect(ecran, p.habit, (x - 16, y - 54 - rebond, 32, 36), border_radius=10)
-    tx, ty = x, y - 68 - rebond
-    pygame.draw.circle(ecran, p.peau, (tx, ty), 15)
-    pygame.draw.circle(ecran, p.cheveux, (tx, ty), 15, draw_top_left=True, draw_top_right=True)
-    pygame.draw.circle(ecran, TEXTE, (tx - 5, ty - 2), 2)
-    pygame.draw.circle(ecran, TEXTE, (tx + 5, ty - 2), 2)
-
-    # la bouche suit l'humeur (pattern State)
-    humeur = p.client.humeur
-    if humeur in ("content", "servi"):
-        pygame.draw.arc(ecran, TEXTE, (tx - 6, ty + 1, 12, 9), math.pi, 2 * math.pi, 2)
-    elif humeur == "impatient":
-        pygame.draw.line(ecran, TEXTE, (tx - 5, ty + 8), (tx + 5, ty + 7), 2)
-    else:  # parti
-        pygame.draw.arc(ecran, TEXTE, (tx - 6, ty + 6, 12, 8), 0, math.pi, 2)
+    pygame.draw.ellipse(ecran, OMBRE, (x - 20, y - 6, 40, 12))
+    ecran.blit(image, image.get_rect(midbottom=(x, y)))
+    tx, ty = x, y - 102 - rebond  # centre de la tête
 
     # un client servi repart avec sa tasse
     tasse_en_vol = any(t["perso"] is p for t in jeu.tasses)
     if p.client.est_servi and not tasse_en_vol:
         icone = PETITES.get(p.client.commande.nom_base)
         if icone:
-            ecran.blit(icone, (x + 10, y - 48 - rebond))
+            ecran.blit(icone, (x + 8, y - 64 - rebond))
 
-    haut = ty - 18
+    haut = ty - 30  # au-dessus des cheveux
     if p.etat == "attend":
         # barre de patience qui descend en continu
         reste = max(0.0, p.client.patience - jeu.secondes) / p.client.patience_max
@@ -374,14 +375,15 @@ def dessiner(ecran, jeu, boutons, police, grande, petite):
             ecran.blit(image, image.get_rect(centerx=LARGEUR // 2, y=y))
         return
 
-    # En-tête
-    ecrire(ecran, grande, "Café Patterns", 20, 10)
+    # Bandeau du haut
+    pygame.draw.rect(ecran, BANDEAU, (0, 0, LARGEUR, 50))
+    ecrire(ecran, grande, "Café Patterns", 20, 8, FOND)
     ecrire(ecran, police, f"Score : {jeu.caisse.points}    Servis : {jeu.caisse.clients_servis}"
                           f"    Perdus : {jeu.caisse.clients_perdus}    À venir : {jeu.a_venir}",
-           300, 18)
+           300, 16, FOND)
 
     # La salle et les clients (du fond vers l'avant)
-    dessiner_salle(ecran, jeu, petite)
+    dessiner_salle(ecran, jeu)
     for p in sorted(jeu.personnages, key=lambda p: p.y):
         dessiner_personnage(ecran, jeu, p, petite)
 
@@ -400,6 +402,7 @@ def dessiner(ecran, jeu, boutons, police, grande, petite):
     pygame.draw.rect(ecran, PANNEAU, (0, 440, LARGEUR, 160))
     for bouton in boutons:
         bouton.dessiner(ecran, police)
+    dessiner_preparation(ecran, jeu, petite)
     if jeu.messages:
         ecrire(ecran, petite, jeu.messages[-1], 20, 577, FOND)
 
