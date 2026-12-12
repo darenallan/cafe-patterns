@@ -1,17 +1,4 @@
-"""Création des boissons et des clients.
-
-Patterns utilisés (famille CRÉATION) :
-
-  - BUILDER : BoissonBuilder prépare une boisson pas à pas
-        BoissonBuilder().base("café").ajouter("miel").construire()
-    Chaque méthode renvoie self pour enchaîner les appels, et la validation
-    se fait dans construire(). Le reste du jeu n'a pas à savoir qu'une boisson
-    est en réalité une pile de décorateurs (Miel(Chantilly(Cafe()))).
-
-  - FABRIQUE SIMPLE : FabriqueClients est la seule porte d'entrée pour créer
-    un client avec une commande au hasard. Le générateur de hasard est injecté,
-    ce qui rend les tests reproductibles.
-"""
+"""Création des boissons et des clients : patterns Builder et fabrique simple."""
 
 import random
 import unicodedata
@@ -34,9 +21,7 @@ def _trouver(nom: str, catalogue: dict) -> str:
     raise ValueError(f"Ingrédient inconnu : {nom!r} (possibles : {', '.join(catalogue)})")
 
 
-# ---------------------------------------------------------------------------
 # BUILDER : préparer une boisson étape par étape
-# ---------------------------------------------------------------------------
 class BoissonBuilder:
     """Assemble une boisson : une base, puis des suppléments, puis construire()."""
 
@@ -83,9 +68,7 @@ class BoissonBuilder:
         return builder.construire()
 
 
-# ---------------------------------------------------------------------------
 # FABRIQUE SIMPLE : créer des clients avec une commande au hasard
-# ---------------------------------------------------------------------------
 class FabriqueClients:
     """Crée les clients du café, chacun avec une commande tirée au hasard."""
 

@@ -8,4 +8,6 @@ __pycache__/
 
 # Archives (les images sont déjà dans assets/)
 *.zip
-*.docs
+
+# Fichiers temporaires de Word
+~$*

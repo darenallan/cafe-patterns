@@ -1,4 +1,4 @@
-﻿# Caffé Octa
+# Caffé Octa
 
 Binôme : TIENDREBEOGO Daren Allan et LOUMOUNGUI Colombe
 
@@ -33,10 +33,13 @@ python -m pytest
 | Observer | Comportement | `cafe/comptoir.py` |
 | Strategy | Comportement | `cafe/services.py` |
 
-Les diagrammes (classes et séquence) sont dans `docs/diagrammes.md`, la justification des patterns dans `docs/rapport.md`.
+Les diagrammes (classes et séquence) sont dans `docs/diagrammes.md` (code Mermaid) et en images dans le dossier `DIAGRAMME/`. Le rapport est dans `docs/rapport.docx`.
 
-## Pour lancé on a ces commande 
+## Installer sur un nouveau PC (Windows)
+
+```powershell
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 python interface.py
+```

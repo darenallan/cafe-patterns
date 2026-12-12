@@ -1,27 +1,9 @@
-"""Les clients du café et leur humeur.
-
-Pattern utilisé : STATE (État).
-
-Un client passe par plusieurs humeurs pendant qu'il attend sa boisson :
-
-    Content  --(patience à moitié)-->  Impatient  --(patience à 0)-->  Parti
-       |                                   |
-       +------(bonne boisson)------> Servi <------(bonne boisson)------+
-
-Au lieu d'écrire de gros "if humeur == ... elif ..." dans la classe Client,
-chaque humeur est une petite classe qui sait :
-  - ce qui se passe quand le client attend un tour de plus ;
-  - ce qui se passe quand on lui donne une boisson ;
-  - quel pourboire il laisse s'il est servi.
-Le Client garde juste une référence vers son état actuel et lui délègue le travail.
-"""
+"""Clients et leur humeur : pattern State."""
 
 from abc import ABC, abstractmethod
 
 
-# ---------------------------------------------------------------------------
 # L'interface commune à tous les états
-# ---------------------------------------------------------------------------
 class EtatClient(ABC):
     """Une humeur du client. Chaque sous-classe décide de son comportement."""
 
@@ -40,9 +22,7 @@ class EtatClient(ABC):
         return False
 
 
-# ---------------------------------------------------------------------------
 # Base des états "en attente" (Content et Impatient se ressemblent beaucoup)
-# ---------------------------------------------------------------------------
 class _EtatEnAttente(EtatClient):
     """Code commun aux deux états où le client attend encore sa boisson."""
 
@@ -73,9 +53,7 @@ class _EtatEnAttente(EtatClient):
         """Chaque état décide lui-même vers quel état passer selon la patience."""
 
 
-# ---------------------------------------------------------------------------
 # Les états concrets
-# ---------------------------------------------------------------------------
 class EtatContent(_EtatEnAttente):
     """Le client vient d'arriver, il est de bonne humeur."""
 
@@ -146,11 +124,11 @@ class Client:
         self.pourboire = 0              # rempli par l'état au moment où il est servi
         self.etat: EtatClient = EtatContent()  # tout client arrive content
 
-    # --- utilisé par les états pour faire avancer le client 
+    # utilisé par les états pour faire avancer le client
     def changer_etat(self, nouvel_etat: EtatClient) -> None:
         self.etat = nouvel_etat
 
-    # --- actions : le client délègue tout à son état actuel 
+    # actions : le client délègue tout à son état actuel
     def attendre(self) -> None:
         """Un tour passe sans que le client soit servi."""
         self.etat.attendre(self)
@@ -159,7 +137,7 @@ class Client:
         """On sert une boisson au client. Renvoie True si c'est la bonne."""
         return self.etat.recevoir(self, boisson)
 
-    # --- petites questions pratiques 
+    # petites questions pratiques
     @property
     def humeur(self) -> str:
         return self.etat.nom

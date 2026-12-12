@@ -1,15 +1,4 @@
-"""Le comptoir du café : la file de clients et ceux qui surveillent ce qui s'y passe.
-
-Pattern utilisé : OBSERVER (Observateur).
-
-Quand un client est servi, se trompe de boisson ou part, plusieurs parties
-du jeu doivent réagir : la caisse compte les points, le journal affiche un
-message... Le Comptoir ne connaît aucune de ces classes en détail : il garde
-une liste d'"observateurs" et les prévient tous avec la même méthode notifier().
-
-Pour ajouter une nouvelle réaction (un son, des succès, une jauge de réputation),
-il suffit d'écrire un nouvel observateur et de l'abonner : le Comptoir ne change pas.
-""" 
+"""Comptoir, caisse et journal : pattern Observer."""
 
 from abc import ABC, abstractmethod
 from collections import deque
@@ -44,7 +33,7 @@ class Comptoir:
         self._observateurs: list[ObservateurComptoir] = []
         self._file: deque[Client] = deque()  # le premier de la file est servi en premier
 
-    # --- gestion des abonnements 
+    # gestion des abonnements
     def abonner(self, observateur: ObservateurComptoir) -> None:
         if observateur not in self._observateurs:
             self._observateurs.append(observateur)
@@ -58,7 +47,7 @@ class Comptoir:
         for observateur in self._observateurs:
             observateur.notifier(evenement, client)
 
-    # --- la file de clients 
+    # la file de clients
     def accueillir(self, client: Client) -> None:
         """Un nouveau client entre et fait la queue."""
         self._file.append(client)
@@ -73,7 +62,7 @@ class Comptoir:
     def clients_en_attente(self) -> list[Client]:
         return list(self._file)
 
-    # --- les actions du jeu 
+    # les actions du jeu
     def servir(self, boisson) -> bool:
         """Donne une boisson au client actuel. Renvoie True si c'était la bonne.
 

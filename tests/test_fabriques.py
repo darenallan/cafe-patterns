@@ -9,7 +9,7 @@ from cafe.clients import Client
 from cafe.fabriques import BoissonBuilder, FabriqueClients
 
 
-# --- Builder -----------------------------------------------------------------
+# Builder
 def test_builder_construit_une_boisson_simple():
     assert BoissonBuilder().base("thé").construire() == The()
 
@@ -50,7 +50,7 @@ def test_depuis_texte_vide_refuse():
         BoissonBuilder.depuis_texte("   ")
 
 
-# --- Fabrique de clients -------------------------------------------------------
+# Fabrique de clients
 def test_fabrique_cree_un_client_avec_une_commande():
     fabrique = FabriqueClients(hasard=random.Random(1), patience=4)
     client = fabrique.creer()
