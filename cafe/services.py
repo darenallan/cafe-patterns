@@ -1,6 +1,5 @@
-"""Score (pattern Strategy) et contrat des observateurs (pattern Observer)."""
+"""Score (pattern Strategy)."""
 from abc import ABC, abstractmethod
-from typing import Protocol
 
 from .clients import Client
 
@@ -19,7 +18,3 @@ class ScoreFixe(StrategieScore):
 class ScoreAvecBonus(StrategieScore):
     def calculer(self, client: Client) -> int:
         return 10 + 2 * client.patience
-
-
-class Observateur(Protocol):
-    def notifier(self, evenement: str) -> None: ...

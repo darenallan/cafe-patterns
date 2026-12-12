@@ -1,4 +1,4 @@
-"""Café Patterns : point d'entrée du jeu (dans le terminal).
+"""Caffé Octa : point d'entrée du jeu (dans le terminal).
 
 Ce fichier ne contient pas de règle du jeu : il assemble les objets
 (injection des dépendances) puis fait tourner la boucle de tours.
@@ -31,7 +31,7 @@ def main() -> None:
     comptoir.abonner(Journal())
     fabrique = FabriqueClients()
 
-    print("Bienvenue au Café Patterns ! Tu es le barista.")
+    print("Bienvenue au Caffé Octa ! Tu es le barista.")
     print(f"Bases : {', '.join(BASES)}   |   Suppléments : {', '.join(SUPPLEMENTS)}")
     print("Tape ta préparation, ex. « café miel chantilly » (q pour quitter).")
 

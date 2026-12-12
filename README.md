@@ -1,4 +1,4 @@
-﻿# Café Patterns
+﻿# Caffé Octa
 
 Binôme : TIENDREBEOGO Daren Allan et LOUMOUNGUI Colombe
 

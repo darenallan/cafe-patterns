@@ -1,14 +1,4 @@
-"""Café Patterns : interface graphique avec pygame.
-
-Les clients entrent dans la salle, font la queue devant le comptoir et
-montrent leur commande dans une bulle. On compose la boisson avec les
-boutons puis on clique sur « Servir ». La patience se compte en secondes.
-
-Aucune règle du jeu ici : on réutilise Comptoir, Caisse, Journal, Builder...
-Ce fichier ne fait que l'affichage, les animations et le temps réel.
-
-    python interface.py
-"""
+"""Caffé Octa : interface graphique du jeu avec pygame (python interface.py)."""
 
 import math
 import random
@@ -22,7 +12,7 @@ from cafe.boissons import BASES, SUPPLEMENTS
 from cafe.fabriques import BoissonBuilder, FabriqueClients
 from cafe.services import ScoreAvecBonus
 
-# --- Réglages du jeu --------------------------------------------------------
+# Réglages du jeu
 NB_CLIENTS = 10
 PATIENCE_MIN, PATIENCE_MAX = 10, 15   # en secondes : 1 point de patience = 1 seconde
 FILE_MAX = 4                          # pas plus de 4 clients dans la salle à la fois
@@ -31,7 +21,7 @@ VITESSE = 170                         # vitesse de marche, en pixels par seconde
 
 LARGEUR, HAUTEUR = 800, 600
 
-# --- Couleurs ---------------------------------------------------------------
+# Couleurs
 FOND = (245, 235, 220)
 TEXTE = (40, 30, 20)
 OMBRE = (125, 85, 55)
@@ -41,17 +31,17 @@ BOUTON_TEXTE = (255, 255, 255)
 PANNEAU = (95, 65, 40)
 VERT, ORANGE, ROUGE = (70, 170, 80), (230, 150, 30), (210, 60, 50)
 
-# --- Positions dans la salle ------------------------------------------------
+# Positions dans la salle
 PORTE = (735, 254)          # devant la porte du fond : les clients entrent et sortent là
 BARISTA = (170, 112)        # tête de la barista, derrière le comptoir
 
 
 def place(i):
-    """Position (aux pieds) du i-ème client de la file. 0 = devant le comptoir."""
+    # Position (aux pieds) du i-ème client de la file. 0 = devant le comptoir.
     return (130 + i * 100, 385)
 
 
-# --- Icônes (assets/) -------------------------------------------------------
+# Icônes (assets/)
 DOSSIER_ASSETS = Path(__file__).parent / "assets"
 FICHIERS_ICONES = {
     "café": "cafe", "thé": "the", "lait": "lait",
@@ -59,10 +49,10 @@ FICHIERS_ICONES = {
 }
 DOSSIER_SPRITES = DOSSIER_ASSETS / "personnages"
 NB_MODELES = 5  # client0 à client4
-# Images de chaque animation, et de combien la tête monte/descend sur chacune
+# nombre d'images de chaque animation
 ANIMATIONS = {"marche_content": 4, "marche_fache": 4, "attente": 2, "impatient": 2}
 MONTEE = [0, 2, 0, 2]  # sur les images de marche 1 et 3, le corps monte de 2 px
-SPRITES = []   # SPRITES[modele]["marche"] = [image0, image1, ...]
+SPRITES = []   # SPRITES[modele]["attente"] = [image0, image1]
 BARISTA_IMAGES = {}
 DECOR = {}     # "fond" (mur, étagères, sol...) et "comptoir" (devant la barista)
 
@@ -72,7 +62,7 @@ MOYENNES = {}  # 32 px, pour la préparation sur le comptoir
 
 
 def charger_icones():
-    """Charge les PNG d'assets/. Une icône absente est simplement ignorée."""
+    # Charge les PNG d'assets/. Une icône absente est simplement ignorée.
     for nom, fichier in FICHIERS_ICONES.items():
         chemin = DOSSIER_ASSETS / f"{fichier}.png"
         if chemin.exists():
@@ -93,10 +83,9 @@ def charger_icones():
         DECOR[nom] = pygame.image.load(DOSSIER_ASSETS / "decor" / f"{nom}.png").convert_alpha()
 
 
-# --- Un client dessiné dans la salle ----------------------------------------
+# Un client dessiné dans la salle
 class Personnage:
-    """La partie visible d'un Client : sa position, sa marche, ses réactions."""
-
+    # La partie visible d'un Client : sa position, sa marche, ses réactions.
     def __init__(self, client):
         self.client = client
         self.x, self.y = PORTE
@@ -123,7 +112,7 @@ class Personnage:
         self.pas += dt
 
 
-# --- L'état de la partie ----------------------------------------------------
+# L'état de la partie
 class Jeu:
     def __init__(self):
         self.messages = []
@@ -144,7 +133,7 @@ class Jeu:
         self.supplements = []
         self.fini = False
 
-    # --- création d'un client avec une patience en secondes
+    # création d'un client avec une patience en secondes
     def creer_client(self):
         nom = random.choice(FabriqueClients.PRENOMS)
         commande = self.fabrique.creer_commande()  # Builder + Decorator
@@ -156,7 +145,7 @@ class Jeu:
                 return p
         return None
 
-    # --- appelé à chaque image avec le temps écoulé (dt, en secondes)
+    # appelé à chaque image avec le temps écoulé (dt, en secondes)
     def mettre_a_jour(self, dt):
         if self.fini:
             return
@@ -214,7 +203,7 @@ class Jeu:
         if self.a_venir == 0 and not self.personnages:
             self.fini = True
 
-    # --- la préparation du barista
+    # la préparation du barista
     def vider(self):
         self.base = None
         self.supplements = []
@@ -246,7 +235,7 @@ class Jeu:
         self.vider()
 
 
-# --- Dessin -----------------------------------------------------------------
+# Dessin
 class Bouton:
     def __init__(self, texte, x, y, largeur=130, hauteur=56):
         self.texte = texte
@@ -273,7 +262,7 @@ def ecrire(ecran, police, texte, x, y, couleur=TEXTE):
 
 
 def bulle(ecran, x, bas, largeur, hauteur=34):
-    """Dessine une bulle blanche centrée sur x, dont la pointe touche `bas`."""
+    # Dessine une bulle blanche centrée sur x, dont la pointe touche `bas`.
     rect = pygame.Rect(x - largeur // 2, bas - hauteur - 8, largeur, hauteur)
     pointe = [(x - 6, rect.bottom - 2), (x + 6, rect.bottom - 2), (x, bas)]
     pygame.draw.polygon(ecran, (255, 255, 255), pointe)
@@ -283,7 +272,7 @@ def bulle(ecran, x, bas, largeur, hauteur=34):
 
 
 def dessiner_salle(ecran, jeu):
-    """Trois couches : le fond (mur, étagères, sol), la barista, puis le comptoir devant elle."""
+    # Trois couches : le fond (mur, étagères, sol), la barista, puis le comptoir devant elle.
     ecran.blit(DECOR["fond"], (0, 50))
     if jeu.tasses:  # elle tend le plateau quand elle sert
         image = BARISTA_IMAGES["sert"]
@@ -294,7 +283,7 @@ def dessiner_salle(ecran, jeu):
 
 
 def dessiner_preparation(ecran, jeu, petite):
-    """Encadré en bas à droite : la boisson en cours de préparation."""
+    # Encadré en bas à droite : la boisson en cours de préparation.
     cadre = pygame.Rect(625, 452, 160, 118)
     pygame.draw.rect(ecran, FOND, cadre, border_radius=8)
     pygame.draw.rect(ecran, BANDEAU, cadre, 2, border_radius=8)
@@ -377,7 +366,7 @@ def dessiner(ecran, jeu, boutons, police, grande, petite):
 
     # Bandeau du haut
     pygame.draw.rect(ecran, BANDEAU, (0, 0, LARGEUR, 50))
-    ecrire(ecran, grande, "Café Patterns", 20, 8, FOND)
+    ecrire(ecran, grande, "Caffé Octa", 20, 8, FOND)
     ecrire(ecran, police, f"Score : {jeu.caisse.points}    Servis : {jeu.caisse.clients_servis}"
                           f"    Perdus : {jeu.caisse.clients_perdus}    À venir : {jeu.a_venir}",
            300, 16, FOND)
@@ -410,7 +399,7 @@ def dessiner(ecran, jeu, boutons, police, grande, petite):
 def main():
     pygame.init()
     ecran = pygame.display.set_mode((LARGEUR, HAUTEUR))
-    pygame.display.set_caption("Café Patterns")
+    pygame.display.set_caption("Caffé Octa")
     police = pygame.font.SysFont("arial", 18)
     grande = pygame.font.SysFont("arial", 28, bold=True)
     petite = pygame.font.SysFont("arial", 15, bold=True)

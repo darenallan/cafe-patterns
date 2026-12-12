@@ -12,9 +12,9 @@ sequenceDiagram
     participant Caisse
     participant Journal
 
-    Joueur->>Comptoir: servir("latte")
-    Comptoir->>Alice: recevoir("latte")
-    Alice->>Etat: recevoir(Alice, "latte")
+    Joueur->>Comptoir: servir(boisson)
+    Comptoir->>Alice: recevoir(boisson)
+    Alice->>Etat: recevoir(Alice, boisson)
     Note over Etat: bonne boisson : pourboire = 2
     Etat->>Alice: changer_etat(EtatServi())
     Etat-->>Alice: True
