@@ -24,7 +24,7 @@ class ObservateurComptoir(ABC):
         """Appelée par le Comptoir à chaque événement."""
 
 
-# Le sujet observé : le Comptoir
+# le Comptoir
 
 class Comptoir:
     """Gère la file des clients et prévient les observateurs."""
