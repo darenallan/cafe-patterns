@@ -77,7 +77,7 @@ class Lait(BoissonSimple):
 class Supplement(Boisson):
     nom = ""
 
-    def __init__(self, boisson: Boisson):
+    def __init__(self, boisson: Boisson) -> None:
         self._boisson = boisson
 
     @property
